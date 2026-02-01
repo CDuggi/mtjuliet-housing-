@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Furnished Housing – Mount Juliet, TN</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            line-height: 1.6;
+            color: #2c3e50;
+            background-color: #f8f9fa;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        header {
+            background-color: #34495e;
+            color: #ffffff;
+            padding: 2.5rem 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        header p {
+            font-size: 1rem;
+            line-height: 1.7;
+            opacity: 0.95;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .content {
+            padding: 0;
+        }
+
+        section {
+            padding: 2.5rem 2rem;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        section:last-child {
+            border-bottom: none;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            color: #2c3e50;
+        }
+
+        h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #34495e;
+        }
+
+        p {
+            margin-bottom: 1rem;
+            color: #4a5568;
+        }
+
+        ul {
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        ul li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: #4a5568;
+        }
+
+        ul li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #3498db;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .tenant-types {
+            display: grid;
+            gap: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .tenant-type {
+            padding: 1rem;
+            background-color: #f8f9fa;
+            border-left: 3px solid #3498db;
+        }
+
+        .tenant-type h3 {
+            margin-top: 0;
+            font-size: 1rem;
+        }
+
+        .tenant-type p {
+            margin-bottom: 0;
+            font-size: 0.95rem;
+        }
+
+        .pricing-box {
+            background-color: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 4px;
+            margin: 1.5rem 0;
+            border-left: 4px solid #3498db;
+        }
+
+        .pricing-box strong {
+            font-size: 1.25rem;
+            color: #2c3e50;
+        }
+
+        form {
+            margin-top: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .radio-group label,
+        .checkbox-group label {
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .radio-group input,
+        .checkbox-group input {
+            width: auto;
+            margin-right: 0.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        button[type="submit"] {
+            background-color: #3498db;
+            color: #ffffff;
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #2980b9;
+        }
+
+        .form-note {
+            background-color: #f0f4f8;
+            padding: 1.25rem;
+            border-radius: 4px;
+            margin-top: 1.5rem;
+            font-size: 0.95rem;
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        .steps {
+            counter-reset: step-counter;
+            list-style: none;
+        }
+
+        .steps li {
+            counter-increment: step-counter;
+            padding-left: 3rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .steps li:before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 2rem;
+            height: 2rem;
+            background-color: #3498db;
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .steps li strong {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: #2c3e50;
+        }
+
+        .cta-section {
+            background-color: #f8f9fa;
+            text-align: center;
+        }
+
+        .contact-info {
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e9ecef;
+            font-size: 0.95rem;
+        }
+
+        .contact-info a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        .contact-info a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            background-color: #34495e;
+            color: #ffffff;
+            padding: 1.5rem 2rem;
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .agency-section {
+            background-color: #f0f4f8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Professional Furnished Housing – Mount Juliet, TN</h1>
+            <p>This property is available for furnished mid-term rentals of 30–180 days. It is designed for professionals, contractors, and individuals on temporary assignments who need stable, quiet housing with simple lease terms and predictable monthly costs.</p>
+            <p style="margin-top: 1rem; margin-bottom: 0;">This is not a vacation rental. Availability is managed directly by the property owner for qualified mid-term tenants only.</p>
+        </header>
+
+        <div class="content">
+            <!-- Who This Housing Is For -->
+            <section>
+                <h2>Ideal for Mid-Term Professional Stays</h2>
+                <div class="tenant-types">
+                    <div class="tenant-type">
+                        <h3>Travel Nurses & Medical Professionals</h3>
+                        <p>Healthcare workers on 8–13 week contracts or extended placements at Nashville-area hospitals and medical facilities.</p>
+                    </div>
+                    <div class="tenant-type">
+                        <h3>Corporate Relocations & Executives</h3>
+                        <p>Employees transitioning between locations, awaiting permanent housing, or managing regional operations.</p>
+                    </div>
+                    <div class="tenant-type">
+                        <h3>Contractors & Project Managers</h3>
+                        <p>Construction, engineering, or infrastructure professionals working on local or regional project sites.</p>
+                    </div>
+                    <div class="tenant-type">
+                        <h3>Airline & Aviation Professionals</h3>
+                        <p>Flight crews, pilots, and aviation personnel requiring convenient access to BNA airport.</p>
+                    </div>
+                    <div class="tenant-type">
+                        <h3>Regional & Multi-Location Managers</h3>
+                        <p>Retail, logistics, and distribution professionals overseeing facilities in Middle Tennessee or rotating between multiple sites.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- What's Included -->
+            <section>
+                <h2>What's Included</h2>
+                <ul>
+                    <li>Fully furnished and move-in ready</li>
+                    <li>All utilities included (electric, water, internet)</li>
+                    <li>High-speed internet suitable for remote work</li>
+                    <li>Dedicated workspace</li>
+                    <li>In-unit washer and dryer</li>
+                    <li>Private parking and keyless entry</li>
+                    <li>Quiet residential setting with full privacy</li>
+                    <li>Month-to-month or fixed-term lease options</li>
+                    <li>No platform fees or service charges</li>
+                </ul>
+            </section>
+
+            <!-- Location -->
+            <section>
+                <h2>Mount Juliet Location</h2>
+                <p>Mount Juliet offers convenient access to Nashville and Middle Tennessee without downtown traffic or congestion.</p>
+                <ul>
+                    <li>20 minutes to downtown Nashville</li>
+                    <li>25 minutes to BNA Nashville International Airport</li>
+                    <li>Direct access to I-40 East and West</li>
+                    <li>Close to TriStar Skyline Medical Center, TriStar Stonecrest Medical Center, and Vanderbilt Wilson County Hospital</li>
+                    <li>Near Amazon, FedEx, and major distribution and industrial centers</li>
+                    <li>Quiet suburban neighborhood with shopping, dining, and essentials nearby</li>
+                </ul>
+            </section>
+
+            <!-- Pricing -->
+            <section>
+                <h2>Pricing & Terms</h2>
+                <div class="pricing-box">
+                    <p>Monthly rates are based on length of stay, season, and availability.</p>
+                    <p><strong>Typical monthly range: $2,200–$2,800</strong></p>
+                </div>
+                <p>Pricing includes all furnishings, utilities, internet, and parking. No hidden fees or platform charges.</p>
+                <p>Lease terms are flexible and designed for professional mid-term tenants:</p>
+                <ul>
+                    <li>30–90 day stays: month-to-month or fixed term</li>
+                    <li>90–180 day stays: discounted monthly rate available</li>
+                    <li>Security deposit and first month's rent required at lease signing</li>
+                </ul>
+                <p>Exact pricing and availability are confirmed after inquiry review.</p>
+            </section>
+
+            <!-- Availability -->
+            <section>
+                <h2>Availability</h2>
+                <p>Availability is shown in general date ranges and confirmed after inquiry.</p>
+                <p>Current and upcoming windows are typically updated weekly. Exact move-in and move-out dates are finalized during the inquiry review process to accommodate project timelines, contract dates, and tenant preferences.</p>
+                <p>If your preferred dates are not available, you may request to be notified when the next opening occurs.</p>
+            </section>
+
+            <!-- Inquiry Form -->
+            <section>
+                <h2>Request Availability</h2>
+                <p>To confirm availability and pricing for your stay, please submit the information below. All inquiries are reviewed within 24–48 hours.</p>
+                
+                <form id="inquiryForm" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+                    <div class="form-group">
+                        <label for="moveInDate">Preferred Move-In Date</label>
+                        <input type="date" id="moveInDate" name="moveInDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stayLength">Estimated Length of Stay</label>
+                        <select id="stayLength" name="stayLength" required>
+                            <option value="">Select duration...</option>
+                            <option value="30-days">30 days</option>
+                            <option value="60-days">60 days</option>
+                            <option value="90-days">90 days</option>
+                            <option value="120-plus-days">120+ days</option>
+                            <option value="flexible">Flexible</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="employerType">Employer or Contract Type</label>
+                        <select id="employerType" name="employerType" required>
+                            <option value="">Select type...</option>
+                            <option value="hospital-healthcare">Hospital/Healthcare</option>
+                            <option value="corporate">Corporate Employer</option>
+                            <option value="contractor">Contractor/Project Work</option>
+                            <option value="airline-aviation">Airline/Aviation</option>
+                            <option value="government-military">Government/Military</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Number of Occupants</label>
+                        <div class="form-row">
+                            <div>
+                                <label for="adults" style="font-weight: 400; font-size: 0.9rem;">Adults</label>
+                                <input type="number" id="adults" name="adults" min="1" max="4" value="1" required>
+                            </div>
+                            <div>
+                                <label for="children" style="font-weight: 400; font-size: 0.9rem;">Children</label>
+                                <input type="number" id="children" name="children" min="0" max="4" value="0">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Pets</label>
+                        <div class="radio-group">
+                            <label>
+                                <input type="radio" name="pets" value="no" checked>
+                                No pets
+                            </label>
+                            <label>
+                                <input type="radio" name="pets" value="yes">
+                                Yes (please describe below)
+                            </label>
+                        </div>
+                        <input type="text" id="petDetails" name="petDetails" placeholder="If yes, describe type, breed, weight" style="margin-top: 0.5rem;">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reasonForStay">Reason for Stay</label>
+                        <textarea id="reasonForStay" name="reasonForStay" placeholder="Brief description (e.g., '13-week travel nursing contract at TriStar Stonecrest' or 'Corporate relocation while awaiting permanent housing')" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="email">Email</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone</label>
+                            <input type="tel" id="phone" name="phone" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="referredBy">Referred By (Optional)</label>
+                        <input type="text" id="referredBy" name="referredBy" placeholder="Staffing agency, employer, or previous tenant">
+                    </div>
+
+                    <button type="submit">Submit Inquiry</button>
+
+                    <div class="form-note">
+                        This property is managed for professional mid-term tenants. Inquiries are screened to ensure a good fit for both tenant and property. You will receive a response confirming availability, pricing, and next steps within 1–2 business days.
+                    </div>
+                </form>
+            </section>
+
+            <!-- Next Steps -->
+            <section>
+                <h2>What Happens After You Inquire</h2>
+                <ul class="steps">
+                    <li>
+                        <strong>Inquiry Review</strong>
+                        <p>Your submission is reviewed to confirm availability and match for the property.</p>
+                    </li>
+                    <li>
+                        <strong>Availability Confirmation</strong>
+                        <p>You'll receive a response with confirmed dates, final monthly rate, and lease term options.</p>
+                    </li>
+                    <li>
+                        <strong>Lease & Deposit</strong>
+                        <p>If moving forward, a simple lease agreement is provided along with deposit and payment instructions.</p>
+                    </li>
+                    <li>
+                        <strong>Move-In Coordination</strong>
+                        <p>Check-in instructions, access codes, and property details are sent prior to arrival. Move-in is self-guided with owner support available by phone.</p>
+                    </li>
+                </ul>
+                <p style="margin-top: 1.5rem;">Most tenants are approved and moved in within 5–7 days of inquiry.</p>
+            </section>
+
+            <!-- CTA Section -->
+            <section class="cta-section">
+                <h2>Ready to Secure Your Mid-Term Housing?</h2>
+                <p>Submit your inquiry above to check availability and receive pricing for your stay.</p>
+                <div class="contact-info">
+                    <p><strong>For staffing agencies, HR departments, or repeat placements:</strong></p>
+                    <p>Contact directly at <a href="mailto:your.email@example.com">your.email@example.com</a> or <a href="tel:+16155551234">(615) 555-1234</a></p>
+                </div>
+            </section>
+
+            <!-- Agency Section -->
+            <section class="agency-section">
+                <h2>Direct Placement for Your Teams</h2>
+                <p>If you regularly place employees or contractors in the Nashville area, we offer:</p>
+                <ul>
+                    <li>Priority booking for repeat clients</li>
+                    <li>Flexible lease start dates to match contract timelines</li>
+                    <li>Simplified intake for multiple placements</li>
+                    <li>Direct invoicing available</li>
+                </ul>
+                <p style="margin-top: 1.5rem;">Contact us to discuss ongoing housing solutions for your team.</p>
+            </section>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 Professional Furnished Housing – Mount Juliet, TN. All rights reserved.</p>
+        </footer>
+    </div>
+</body>
+</html>
