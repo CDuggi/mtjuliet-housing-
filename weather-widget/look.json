@@ -1,0 +1,7 @@
+{"level": 3, "use": "personal", "core": "current temperature and conditions, active storm/tornado/rain alerts, a radar picture, 7-day highs and lows, hourly temps for next 24 hours, consensus of several forecast models", "asked": "none", "theme": null, "manner": null, "play": false, "build": "weather",
+"ideas": [
+ {"name": "Sky panel", "body": "count: big temperature with sky glyph, alert band on top, radar tile beside, then 24h curve and 7 day bars", "move": "symbol", "holds": "glyph shows sky, number shows temp, bars show daily range", "own": false, "ground": "#1F4E8C #173E70 #8EC5FF #FFD166, night #0E2340", "rows": "day name, glyph, low-high range bar", "fit": 5, "calm": false},
+ {"name": "Range lanes", "body": "list: each day a lane whose bar spans low to high on a shared scale", "move": "bars", "holds": "bar position is temperature range", "own": false, "ground": "#F3F6FA #E2E8F0 #2563EB #F97316, night #121826", "rows": "day, bar, numbers", "fit": 4, "calm": false},
+ {"name": "Temp curve", "body": "level: a 24 hour line of temperature with high and low marked", "move": "curve", "holds": "curve height is temperature by hour", "own": false, "ground": "#0F3B5F #164B75 #7FD1FF #FFB703, night #0A2238", "rows": "hour, temp", "fit": 4, "calm": false},
+ {"name": "Plain sheet", "body": "type and one box: temp, condition, list of days", "move": "split", "holds": "numbers alone", "own": false, "ground": "#FFFFFF #EEF2F6 #1D4ED8 #DC2626, night #111418", "rows": "day, high, low", "fit": 3, "calm": true}
+]}

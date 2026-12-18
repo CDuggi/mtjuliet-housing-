@@ -1,0 +1,4 @@
+{"harness": "2.0", "platform": "android", "name": "Weather Watch", "prompt": "Create an android phone widget for weather. Weather at current location, notification of incoming storms tornado or rain etc. Radar on the widget live. 7 day forecast. Detailed high and low for the next 24 hrs. Pull data from the top 3 or 4 sources for my area that are most accurate and consolidate that information.",
+"look": {"level": 3, "style": "Sky panel", "move": "symbol", "idea": "How warm it is now, storms, radar, the week", "hero": "The temperature with a flat sun, moon or cloud beside it", "archetype": "number", "palette": "deep blue with yellow accent, pink alert band", "type": "default, temperature bold"},
+"hosts": ["api.open-meteo.com", "api.weather.gov", "mesonet.agron.iastate.edu"], "connector": null,
+"updates": [{"kind": "clock", "origin": "inferred", "every": 60}, {"kind": "poll", "origin": "inferred", "minutes": 15}]}
