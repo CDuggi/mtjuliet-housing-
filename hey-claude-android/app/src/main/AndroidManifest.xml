@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only held while listening with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Only to show a "tap to start listening again" reminder after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Only for the text-chat fallback: lets the service open Claude from the background. -->
@@ -21,6 +23,10 @@
         <package android:name="com.anthropic.claude" />
         <package android:name="com.google.android.apps.maps" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- To say the time and battery level. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- To list apps that a phrase can open. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

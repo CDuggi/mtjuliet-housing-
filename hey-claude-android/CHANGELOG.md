@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (modified copy)
+
+- Optional listening while the phone is locked: always, or only while charging. Off by default.
+- New phrase actions that work on a locked phone: flashlight, play or pause, next song, say the time, say the battery level, and ring to find the phone.
+- "Hey Claude" and phrases that open something bring up the unlock screen on a locked phone.
+- Optional voice unlock: types the saved screen lock PIN after a close match with the owner's samples. Off by default; stops after two failed tries.
+
 ## 0.5.1 (modified copy)
 
 - Phrases open apps through Shizuku first, so they no longer need "Display over other apps".

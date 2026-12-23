@@ -4,7 +4,7 @@
 
     <string name="notification_channel">Listening</string>
     <string name="notification_title">Listening for the wake word</string>
-    <string name="notification_text">Audio stays on this phone. Paused while the screen is locked.</string>
+    <string name="notification_text">Audio stays on this phone.</string>
 
     <string name="action_start">Start listening</string>
     <string name="action_stop">Stop</string>
@@ -125,4 +125,38 @@
     <string name="phrase_threshold_label">Match needed for your phrases: %1$d%%</string>
     <string name="last_heard_ok">Last heard: \"%1$s\" at %2$s. Opened.</string>
     <string name="last_heard_failed">Last heard: \"%1$s\" at %2$s. Could not confirm that it opened.</string>
+
+    <string name="device_flashlight">Flashlight on or off</string>
+    <string name="device_flashlight_say">Switch the flashlight</string>
+    <string name="device_play">Play or pause music</string>
+    <string name="device_play_say">Play my music</string>
+    <string name="device_next">Next song</string>
+    <string name="device_next_say">Skip this song</string>
+    <string name="device_time">Say the time</string>
+    <string name="device_time_say">What time is it</string>
+    <string name="device_battery">Say the battery level</string>
+    <string name="device_battery_say">Check my battery</string>
+    <string name="device_find">Ring so I can find it</string>
+    <string name="device_find_say">Where is my phone</string>
+    <string name="speak_time">It\'s %1$s</string>
+    <string name="speak_battery">Battery is at %1$d percent</string>
+    <string name="add_device">Control this phone (works while locked)</string>
+    <string name="phrase_does">Does: %1$s</string>
+
+    <string name="locked_title">While the phone is locked</string>
+    <string name="locked_intro">Flashlight, music, time, battery and find-my-phone phrases work without unlocking. \"Hey Claude\", navigation and opening apps need the phone unlocked, so they bring up your fingerprint or PIN screen. That needs Shizuku.</string>
+    <string name="locked_off">Don\'t listen while locked</string>
+    <string name="locked_charging">Listen only while charging</string>
+    <string name="locked_always">Always listen</string>
+    <string name="locked_always_note">Uses noticeably more battery, because the phone can\'t sleep fully.</string>
+    <string name="unlock_title">Unlock with my voice</string>
+    <string name="unlock_warning">Saves your screen lock PIN in this app, encrypted, and types it when you say \"Hey Claude\" or a phrase that opens something. It matches the phrase, not you: someone who sounds like you, or a recording of you, can unlock your phone. It turns itself off after two failed tries. Patterns don\'t work.</string>
+    <string name="unlock_needs_voice">Teach it your \"Hey Claude\" first.</string>
+    <string name="unlock_pin">Screen lock PIN or password</string>
+    <string name="unlock_pin_again">Type it again</string>
+    <string name="unlock_turn_on">Turn on voice unlock</string>
+    <string name="unlock_turn_off">Turn off and delete PIN</string>
+    <string name="unlock_on">On. While locked, only a close match with your own samples counts.</string>
+    <string name="unlock_disabled_title">Voice unlock was turned off</string>
+    <string name="unlock_disabled_text">The PIN didn\'t work twice, so the app stopped to avoid locking you out. Check the PIN in the app.</string>
 </resources>

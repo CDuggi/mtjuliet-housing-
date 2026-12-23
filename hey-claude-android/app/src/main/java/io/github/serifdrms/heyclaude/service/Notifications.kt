@@ -22,6 +22,7 @@ object Notifications {
     private const val ID_OPEN_CLAUDE = 3
     private const val ID_SHIZUKU = 4
     private const val ID_PHRASE = 5
+    private const val ID_UNLOCK = 6
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
     /** Android doesn't let a microphone service start by itself after a reboot, so ask for one tap. */
@@ -50,6 +51,11 @@ object Notifications {
             PendingIntent.getActivity(context, 13, intent, FLAGS),
         )
     }
+
+    fun voiceUnlockDisabled(context: Context) = post(
+        context, ID_UNLOCK, R.string.unlock_disabled_title, R.string.unlock_disabled_text,
+        PendingIntent.getActivity(context, 14, Intent(context, MainActivity::class.java), FLAGS),
+    )
 
     fun shizukuStopped(context: Context) {
         val intent = context.packageManager.getLaunchIntentForPackage(ShizukuBridge.MANAGER_PACKAGE) ?: return

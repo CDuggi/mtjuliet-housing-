@@ -148,6 +148,13 @@ object ShizukuBridge {
     /** Opens an app from the background. Blocks like [pressAssistKey]. */
     fun openApp(component: ComponentName): Boolean = call { it.openApp(component.flattenToString()) }
 
+    /** The three calls below block like [pressAssistKey]. */
+    fun showUnlockPrompt(): Boolean = call { it.showUnlockPrompt() }
+
+    fun typePin(pin: String): Boolean = call { it.typePin(pin) }
+
+    fun pressEnter(): Boolean = call { it.pressEnter() }
+
     private inline fun call(action: (IAssistKeyService) -> Boolean): Boolean {
         refresh()
         if (_status.value != ShizukuStatus.READY) return false

@@ -13,12 +13,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.serifdrms.heyclaude.R
+import io.github.serifdrms.heyclaude.phrases.DeviceAction
+import io.github.serifdrms.heyclaude.phrases.DeviceActions
 import io.github.serifdrms.heyclaude.phrases.Phrase
 import io.github.serifdrms.heyclaude.phrases.PhraseAction
 import io.github.serifdrms.heyclaude.phrases.PhraseResult
@@ -56,6 +60,8 @@ fun PhrasesSection(canRecord: Boolean) {
     val context = LocalContext.current
     val store = remember { PhraseStore(context) }
     val scope = rememberCoroutineScope()
+    val device = remember { DeviceActions(context.applicationContext) }
+    DisposableEffect(Unit) { onDispose { device.close() } }
     var phrases by remember { mutableStateOf(store.all()) }
 
     phrases.forEach { phrase ->
@@ -69,17 +75,21 @@ fun PhrasesSection(canRecord: Boolean) {
                 others = { otherProfiles(store, phrase) },
                 canRecord = canRecord,
             ) {
+                val deviceAction = phrase.deviceAction
                 Text(
-                    stringResource(
-                        if (phrase.action == PhraseAction.NAVIGATE) R.string.phrase_goes_to else R.string.phrase_opens,
-                        phrase.targetLabel,
-                    ),
+                    when {
+                        deviceAction != null -> stringResource(R.string.phrase_does, stringResource(deviceAction.label))
+                        phrase.action == PhraseAction.NAVIGATE ->
+                            stringResource(R.string.phrase_goes_to, phrase.targetLabel)
+                        else -> stringResource(R.string.phrase_opens, phrase.targetLabel)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
-                            scope.launch {
+                            if (deviceAction != null) device.run(deviceAction)
+                            else scope.launch {
                                 val result = withContext(Dispatchers.IO) { PhraseRunner.run(context, phrase) }
                                 if (result == PhraseResult.FAILED) {
                                     Toast.makeText(context, R.string.phrase_failed, Toast.LENGTH_LONG).show()
@@ -116,6 +126,7 @@ private fun AddPhraseCard(existing: List<Phrase>, onAdd: (Phrase) -> Unit) {
     var action by remember { mutableStateOf(PhraseAction.NAVIGATE) }
     var address by remember { mutableStateOf("") }
     var app by remember { mutableStateOf<InstalledApp?>(null) }
+    var device by remember { mutableStateOf<DeviceAction?>(null) }
     var choosing by remember { mutableStateOf(false) }
 
     SectionCard(title = stringResource(R.string.add_title)) {
@@ -133,7 +144,22 @@ private fun AddPhraseCard(existing: List<Phrase>, onAdd: (Phrase) -> Unit) {
         ChoiceRow(stringResource(R.string.add_open), null, action == PhraseAction.OPEN_APP) {
             action = PhraseAction.OPEN_APP
         }
-        if (action == PhraseAction.NAVIGATE) {
+        ChoiceRow(stringResource(R.string.add_device), null, action == PhraseAction.DEVICE) {
+            action = PhraseAction.DEVICE
+        }
+        if (action == PhraseAction.DEVICE) {
+            DeviceAction.entries.forEach { option ->
+                val suggestion = stringResource(option.suggestion)
+                FilterChip(
+                    selected = device == option,
+                    onClick = {
+                        device = option
+                        text = suggestion
+                    },
+                    label = { Text(stringResource(option.label)) },
+                )
+            }
+        } else if (action == PhraseAction.NAVIGATE) {
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it },
@@ -151,18 +177,27 @@ private fun AddPhraseCard(existing: List<Phrase>, onAdd: (Phrase) -> Unit) {
         val phraseOk = text.trim().split(Regex("\\s+")).size >= 2 &&
             existing.none { it.text.equals(text.trim(), ignoreCase = true) }
         val chosen = app
-        val ready = phraseOk && if (action == PhraseAction.NAVIGATE) address.isNotBlank() else chosen != null
+        val chosenDevice = device
+        val ready = phraseOk && when (action) {
+            PhraseAction.NAVIGATE -> address.isNotBlank()
+            PhraseAction.OPEN_APP -> chosen != null
+            PhraseAction.DEVICE -> chosenDevice != null
+        }
         Button(
             enabled = ready,
             onClick = {
                 val id = System.currentTimeMillis().toString()
                 onAdd(
-                    if (action == PhraseAction.NAVIGATE) Phrase(id, text.trim(), action, address.trim())
-                    else Phrase(id, text.trim(), action, chosen!!.packageName, chosen.label),
+                    when (action) {
+                        PhraseAction.NAVIGATE -> Phrase(id, text.trim(), action, address.trim())
+                        PhraseAction.OPEN_APP -> Phrase(id, text.trim(), action, chosen!!.packageName, chosen.label)
+                        PhraseAction.DEVICE -> Phrase(id, text.trim(), action, chosenDevice!!.name)
+                    },
                 )
                 text = ""
                 address = ""
                 app = null
+                device = null
             },
         ) { Text(stringResource(R.string.add_button)) }
         Text(

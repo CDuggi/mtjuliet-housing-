@@ -76,3 +76,18 @@ class WakeWordDetectorTest {
         assertEquals("b", detector.process(chunk)?.wakeWordId)
     }
 }
+
+class StrictModeTest {
+    @Test
+    fun generalModelCannotTriggerWhileDisabled() {
+        val extractor = FeatureExtractor(
+            melSpectrogram = { s -> Array(s.size / 160 - 3) { FloatArray(FeatureExtractor.MEL_BINS) } },
+            embedding = { FloatArray(FeatureExtractor.EMBEDDING_SIZE) },
+        )
+        val detector = WakeWordDetector(extractor, listOf(WakeWord("a", 16) { 1f }))
+        detector.strictThreshold = 0.84f
+        repeat(40) { assertNull(detector.process(ShortArray(FeatureExtractor.CHUNK_SAMPLES))) }
+        detector.strictThreshold = null
+        assertNotNull(detector.process(ShortArray(FeatureExtractor.CHUNK_SAMPLES)))
+    }
+}

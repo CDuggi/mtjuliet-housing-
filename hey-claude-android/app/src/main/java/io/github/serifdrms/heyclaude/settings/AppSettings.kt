@@ -7,6 +7,8 @@ import io.github.serifdrms.heyclaude.launch.LaunchMethod
 import io.github.serifdrms.heyclaude.wakeword.VoiceMatcher
 import io.github.serifdrms.heyclaude.wakeword.WakeWordDetector
 
+enum class LockedListening { OFF, CHARGING, ALWAYS }
+
 class AppSettings(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -40,6 +42,21 @@ class AppSettings(context: Context) {
             putFloat(KEY_PHRASE_THRESHOLD, value.coerceIn(MIN_VOICE_THRESHOLD, MAX_VOICE_THRESHOLD))
         }
 
+    var lockedListening: LockedListening
+        get() = prefs.getString(KEY_LOCKED, null)
+            ?.let { name -> LockedListening.entries.firstOrNull { it.name == name } }
+            ?: LockedListening.OFF
+        set(value) = prefs.edit { putString(KEY_LOCKED, value.name) }
+
+    /** Type the saved PIN when a phrase is recognised on a locked phone. */
+    var voiceUnlock: Boolean
+        get() = prefs.getBoolean(KEY_VOICE_UNLOCK, false)
+        set(value) = prefs.edit { putBoolean(KEY_VOICE_UNLOCK, value) }
+
+    var unlockFailures: Int
+        get() = prefs.getInt(KEY_UNLOCK_FAILURES, 0)
+        set(value) = prefs.edit { putInt(KEY_UNLOCK_FAILURES, value) }
+
     var vibrate: Boolean
         get() = prefs.getBoolean(KEY_VIBRATE, true)
         set(value) = prefs.edit { putBoolean(KEY_VIBRATE, value) }
@@ -71,6 +88,12 @@ class AppSettings(context: Context) {
 
         private const val KEY_VOICE_THRESHOLD = "voice_threshold"
         private const val KEY_PHRASE_THRESHOLD = "phrase_threshold"
+        private const val KEY_LOCKED = "locked_listening"
+        private const val KEY_VOICE_UNLOCK = "voice_unlock"
+        private const val KEY_UNLOCK_FAILURES = "unlock_failures"
+
+        /** Match needed before the PIN is typed; stricter than the normal setting. */
+        const val UNLOCK_THRESHOLD = 0.84f
         private const val KEY_VIBRATE = "vibrate"
         private const val KEY_BATTERY_SAVER = "battery_saver"
         private const val KEY_WANTS_LISTENING = "wants_listening"

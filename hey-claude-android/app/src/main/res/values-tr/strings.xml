@@ -2,7 +2,6 @@
 <resources>
     <string name="notification_channel">Dinleme</string>
     <string name="notification_title">Tetikleme kelimesi dinleniyor</string>
-    <string name="notification_text">Ses telefondan çıkmaz. Ekran kilitliyken duraklar.</string>
 
     <string name="action_start">Dinlemeyi başlat</string>
     <string name="action_stop">Durdur</string>

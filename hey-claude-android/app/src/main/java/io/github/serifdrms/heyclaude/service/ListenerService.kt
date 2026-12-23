@@ -15,6 +15,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
 import android.media.AudioRecordingConfiguration
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -33,19 +34,25 @@ import io.github.serifdrms.heyclaude.audio.MicCapture
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
 import io.github.serifdrms.heyclaude.launch.LaunchMethod
 import io.github.serifdrms.heyclaude.launch.LaunchResult
+import io.github.serifdrms.heyclaude.locked.Unlocker
+import io.github.serifdrms.heyclaude.phrases.DeviceAction
+import io.github.serifdrms.heyclaude.phrases.DeviceActions
 import io.github.serifdrms.heyclaude.phrases.PhraseResult
 import io.github.serifdrms.heyclaude.phrases.PhraseRunner
 import io.github.serifdrms.heyclaude.phrases.PhraseStore
 import io.github.serifdrms.heyclaude.settings.AppSettings
+import io.github.serifdrms.heyclaude.settings.LockedListening
 import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
+import io.github.serifdrms.heyclaude.wakeword.Detection
 import io.github.serifdrms.heyclaude.wakeword.ModelIntegrityException
 import io.github.serifdrms.heyclaude.wakeword.SilenceGate
 import io.github.serifdrms.heyclaude.wakeword.VoiceCommand
+import io.github.serifdrms.heyclaude.wakeword.WakeWordDetector
 import io.github.serifdrms.heyclaude.wakeword.WakeWordEngine
 import java.util.concurrent.Executors
 
 /**
- * Foreground service that listens for the wake word while the phone is unlocked.
+ * Foreground service that listens for the wake word, by default only while the phone is unlocked.
  *
  * Android only lets a microphone foreground service start while the app is on screen, so it
  * is started from the Start button and then keeps running. The microphone itself is opened
@@ -60,12 +67,14 @@ class ListenerService : Service() {
     private var mic: MicCapture? = null
     private var receiverRegistered = false
     private var inCooldown = false
+    private lateinit var device: DeviceActions
+    private lateinit var wakeLock: PowerManager.WakeLock
     private var gate: SilenceGate? = null
     private var shizukuReminderShown = false
 
     /** Failed attempts since audio last arrived. */
     @Volatile private var micFailures = 0
-    private val retryMic = Runnable { resumeIfUnlocked() }
+    private val retryMic = Runnable { resumeIfAllowed() }
 
     // Shizuku calls block briefly, so they run here instead of on the main thread.
     private val background = Executors.newSingleThreadExecutor()
@@ -80,11 +89,11 @@ class ListenerService : Service() {
             onMicUsageChanged()
         }
     }
-    private val resumeWhenMicFree = Runnable { resumeIfUnlocked() }
+    private val resumeWhenMicFree = Runnable { resumeIfAllowed() }
 
     private val resumeAfterCooldown = Runnable {
         inCooldown = false
-        resumeIfUnlocked()
+        resumeIfAllowed()
     }
 
     // USER_PRESENT can arrive a moment before the keyguard reports itself unlocked, so a
@@ -93,7 +102,8 @@ class ListenerService : Service() {
     private val unlockWatch = object : Runnable {
         override fun run() {
             if (isUnlocked()) {
-                resumeIfUnlocked()
+                applySettings()
+                resumeIfAllowed()
                 return
             }
             val screenOn = getSystemService(PowerManager::class.java).isInteractive
@@ -108,9 +118,14 @@ class ListenerService : Service() {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
                     main.removeCallbacks(unlockWatch)
-                    pause(ListenerStatus.PausedLocked)
+                    onLockedChanged()
                 }
-                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> watchForUnlock()
+                Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED -> onLockedChanged()
+                Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                    if (intent.action == Intent.ACTION_USER_PRESENT) device.stopFinding()
+                    applySettings()
+                    watchForUnlock()
+                }
             }
         }
     }
@@ -121,6 +136,10 @@ class ListenerService : Service() {
         super.onCreate()
         settings = AppSettings(this)
         phrases = PhraseStore(this)
+        device = DeviceActions(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "heyclaude:listening")
+            .apply { setReferenceCounted(false) }
         settings.onChanged(::applySettings)
         audio = getSystemService(AudioManager::class.java)
         audio.registerAudioRecordingCallback(recordingWatch, main)
@@ -173,12 +192,14 @@ class ListenerService : Service() {
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_USER_PRESENT)
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
             }
             ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             receiverRegistered = true
         }
 
-        if (isUnlocked()) resumeIfUnlocked() else pause(ListenerStatus.PausedLocked)
+        if (mayListen()) resumeIfAllowed() else pause(ListenerStatus.PausedLocked)
         return START_NOT_STICKY
     }
 
@@ -190,6 +211,8 @@ class ListenerService : Service() {
         receiverRegistered = false
         mic?.shutdown()
         mic = null
+        wakeLock.release()
+        device.close()
         background.shutdown()
         engine?.close()
         engine = null
@@ -219,13 +242,18 @@ class ListenerService : Service() {
 
     private fun loadCommands(): List<VoiceCommand> =
         phrases.all().mapNotNull { phrase ->
-            phrases.profile(phrase).load()?.let { VoiceCommand(phrase.id, it) }
+            phrases.profile(phrase).load()?.let { VoiceCommand(phrase.id, it, opensSomething = phrase.deviceAction == null) }
         }
 
     private fun applySettings() {
-        engine?.detector?.threshold = settings.threshold
-        engine?.detector?.voiceThreshold = settings.voiceThreshold
-        engine?.detector?.commandThreshold = settings.phraseThreshold
+        // When a phrase can unlock the phone, only a close match with the owner's samples counts.
+        val strict = settings.voiceUnlock && !isUnlocked()
+        engine?.detector?.let {
+            it.strictThreshold = if (strict) AppSettings.UNLOCK_THRESHOLD else null
+            it.threshold = settings.threshold
+            it.voiceThreshold = settings.voiceThreshold
+            it.commandThreshold = settings.phraseThreshold
+        }
         gate?.enabled = settings.batterySaver
     }
 
@@ -235,19 +263,38 @@ class ListenerService : Service() {
         micFailures = 0
         val hit = gate?.process(chunk)
         ListenerState.setLevel(detector.lastScore, detector.lastVoiceScore, detector.lastCommandScore)
-        if (hit != null) main.post { onWakeWord(hit.wakeWordId) }
+        if (hit != null) main.post { onWakeWord(hit) }
     }
 
-    private fun onWakeWord(id: String) {
+    private fun onWakeWord(hit: Detection) {
+        val id = hit.wakeWordId
         if (inCooldown) return
         Log.i(TAG, "Detected $id")
         // Release the mic first so Claude can open it right away.
         pause(ListenerStatus.PausedCooldown)
         inCooldown = true
-        main.postDelayed(resumeAfterCooldown, settings.cooldownSeconds * 1000L)
+        val phrase = phrases.find(id)
+        val deviceAction = phrase?.deviceAction
+        val pauseMs = when (deviceAction) {
+            null -> settings.cooldownSeconds * 1000L
+            DeviceAction.FIND_PHONE -> DeviceActions.RING_MS
+            else -> DEVICE_PAUSE_MS
+        }
+        main.postDelayed(resumeAfterCooldown, pauseMs)
         if (settings.vibrate) vibrate()
-        phrases.find(id)?.let { phrase ->
+        if (deviceAction != null) {
+            val worked = device.run(deviceAction)
+            ListenerState.setLastHeard(LastHeard(phrase.text, worked))
+            return
+        }
+
+        val locked = !isUnlocked()
+        // The general model reacts to any voice, so it never unlocks anything.
+        val mayUnlock = hit.score >= AppSettings.UNLOCK_THRESHOLD &&
+            (phrase != null || id == WakeWordDetector.VOICE_ID)
+        if (phrase != null) {
             background.execute {
+                if (locked && !unlock(phrase.text, mayUnlock)) return@execute
                 val result = PhraseRunner.run(this, phrase)
                 Log.i(TAG, "Phrase result: $result")
                 ListenerState.setLastHeard(LastHeard(phrase.text, result == PhraseResult.OPENED))
@@ -258,6 +305,7 @@ class ListenerService : Service() {
         }
         val method = settings.launchMethod
         background.execute {
+            if (locked && !unlock("Hey Claude", mayUnlock)) return@execute
             val result = ClaudeLauncher.launch(this, method)
             Log.i(TAG, "Launch result: $result")
             ListenerState.setLastHeard(LastHeard("Hey Claude", result == LaunchResult.OPENED_VOICE))
@@ -267,6 +315,12 @@ class ListenerService : Service() {
                 LaunchResult.BLOCKED, LaunchResult.FAILED -> Notifications.offerClaude(this)
             }
         }
+    }
+
+    private fun unlock(heard: String, mayUnlock: Boolean): Boolean {
+        val unlocked = Unlocker(this, settings).unlock(mayUnlock)
+        if (unlocked) Thread.sleep(UNLOCK_SETTLE_MS) else ListenerState.setLastHeard(LastHeard(heard, false))
+        return unlocked
     }
 
     /** Says once why Claude opened in text chat although voice mode was chosen. */
@@ -305,6 +359,7 @@ class ListenerService : Service() {
 
     private fun pause(status: ListenerStatus) {
         mic?.stop()
+        updateWakeLock()
         main.removeCallbacks(retryMic)
         if (status == ListenerStatus.PausedLocked) {
             // Locking the screen cancels any cooldown; unlocking starts fresh.
@@ -337,8 +392,12 @@ class ListenerService : Service() {
         }
     }
 
-    private fun resumeIfUnlocked() {
-        if (inCooldown || !isUnlocked()) return
+    private fun resumeIfAllowed() {
+        if (inCooldown) return
+        if (!mayListen()) {
+            ListenerState.setStatus(ListenerStatus.PausedLocked)
+            return
+        }
         val capture = mic ?: return
         if (capture.isRunning) return
         if (othersRecording()) {
@@ -348,7 +407,39 @@ class ListenerService : Service() {
         applySettings()
         gate?.reset()
         capture.start()
+        updateWakeLock()
         if (capture.isRunning) ListenerState.setStatus(ListenerStatus.Listening)
+    }
+
+    /** The screen went off, or the charger was plugged in or removed. */
+    private fun onLockedChanged() {
+        applySettings()
+        when {
+            !mayListen() -> pause(ListenerStatus.PausedLocked)
+            mic?.isRunning == true -> updateWakeLock()
+            ListenerState.status.value == ListenerStatus.PausedLocked -> resumeIfAllowed()
+        }
+    }
+
+    private fun mayListen(): Boolean = isUnlocked() || when (settings.lockedListening) {
+        LockedListening.OFF -> false
+        LockedListening.CHARGING -> isPluggedIn()
+        LockedListening.ALWAYS -> true
+    }
+
+    private fun isPluggedIn(): Boolean =
+        (registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+
+    /** With the screen off, the processor would sleep and stop reading audio. */
+    private fun updateWakeLock() {
+        val needed = mic?.isRunning == true && !isUnlocked()
+        if (needed && !wakeLock.isHeld) {
+            @Suppress("WakelockTimeout") // Released when listening pauses or stops.
+            wakeLock.acquire()
+        } else if (!needed && wakeLock.isHeld) {
+            wakeLock.release()
+        }
     }
 
     private fun isUnlocked(): Boolean {
@@ -393,6 +484,8 @@ class ListenerService : Service() {
         private const val ACTION_RECHECK = "io.github.serifdrms.heyclaude.action.RECHECK"
         private const val UNLOCK_CHECK_INTERVAL_MS = 500L
         private const val UNLOCK_CHECK_LIMIT = 120 // one minute of polling at most
+        private const val DEVICE_PAUSE_MS = 3_000L
+        private const val UNLOCK_SETTLE_MS = 500L
         private const val MIC_FREE_DELAY_MS = 4_000L
         private const val MIC_RETRY_BASE_MS = 2_000L
         private const val MIC_RETRY_LIMIT = 5 // 2, 4, 8, 16 and 32 seconds

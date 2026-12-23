@@ -5,15 +5,16 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.Keep
+import io.github.serifdrms.heyclaude.locked.PinStore
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
 /**
  * Runs in a separate process that Shizuku starts with shell (adb) privileges.
  *
- * It deliberately exposes three narrow operations: press the assistant key, navigate with
- * Google Maps, and open an app's launcher screen. The commands are fixed and never pass
- * through a shell, so the caller can't run anything else with these rights.
+ * It deliberately exposes a few narrow operations: press the assistant key, navigate with
+ * Google Maps, open an app's launcher screen, and show and fill in the unlock screen. The
+ * commands are fixed and never pass through a shell, so the caller can't run anything else.
  */
 class AssistKeyService() : IAssistKeyService.Stub() {
 
@@ -42,6 +43,14 @@ class AssistKeyService() : IAssistKeyService.Stub() {
         )
     }
 
+    override fun showUnlockPrompt(): Boolean =
+        run("/system/bin/input", "keyevent", "KEYCODE_WAKEUP") && run("/system/bin/wm", "dismiss-keyguard")
+
+    override fun typePin(pin: String): Boolean =
+        PinStore.isValid(pin) && run("/system/bin/input", "text", pin)
+
+    override fun pressEnter(): Boolean = run("/system/bin/input", "keyevent", "KEYCODE_ENTER")
+
     private fun startActivity(vararg args: String): Boolean =
         run("/system/bin/cmd", "activity", "start", "--user", "current", "-f", "0x10000000", *args)
 
@@ -52,10 +61,11 @@ class AssistKeyService() : IAssistKeyService.Stub() {
         // "activity start" can report an error in its output and still exit with 0.
         val output = if (finished) process.inputStream.bufferedReader().readText() else "timed out"
         val ok = finished && process.exitValue() == 0 && !output.contains("Error")
-        if (!ok) Log.w(TAG, "Failed: $output")
+        // Never log the command itself: it can contain the PIN.
+        if (!ok) Log.w(TAG, "${command.first()} failed")
         ok
     } catch (e: Exception) {
-        Log.e(TAG, "Command failed", e)
+        Log.e(TAG, "${command.first()} failed: ${e.javaClass.simpleName}")
         false
     }
 

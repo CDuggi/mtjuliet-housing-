@@ -12,7 +12,7 @@ class WakeWord(
 }
 
 /** An extra phrase, recognised only from the owner's own samples. */
-class VoiceCommand(val id: String, val matcher: VoiceMatcher)
+class VoiceCommand(val id: String, val matcher: VoiceMatcher, val opensSomething: Boolean = true)
 
 data class Detection(val wakeWordId: String, val score: Float)
 
@@ -39,6 +39,12 @@ class WakeWordDetector(
     /** Similarity to the owner's samples for the last chunk; 0 without a voice profile. */
     var lastVoiceScore: Float = 0f
         private set
+
+    /**
+     * Set while a match could unlock the phone. "Hey Claude" and commands that open something
+     * then need at least this score, and the general model, which reacts to any voice, is off.
+     */
+    @Volatile var strictThreshold: Float? = null
 
     @Volatile var commandThreshold: Float = VoiceMatcher.DEFAULT_THRESHOLD
 
@@ -74,7 +80,7 @@ class WakeWordDetector(
             if (score > top) top = score
 
             streaks[index] = if (score >= threshold) streaks[index] + 1 else 0
-            if (streaks[index] >= patience && (best == null || score > best.score)) {
+            if (strictThreshold == null && streaks[index] >= patience && (best == null || score > best.score)) {
                 best = Detection(wakeWord.id, score)
             }
         }
@@ -87,11 +93,15 @@ class WakeWordDetector(
                 if (voice != null) {
                     val score = voice.score(recent)
                     lastVoiceScore = score
-                    if (best == null && score >= voiceThreshold) best = Detection(VOICE_ID, score)
+                    if (score >= maxOf(voiceThreshold, strictThreshold ?: 0f)) best = Detection(VOICE_ID, score)
                 }
-                val closest = commands.map { Detection(it.id, it.matcher.score(recent)) }.maxByOrNull { it.score }
-                lastCommandScore = closest?.score ?: 0f
-                if (best == null && closest != null && closest.score >= commandThreshold) best = closest
+                val closest = commands.map { it to it.matcher.score(recent) }.maxByOrNull { it.second }
+                lastCommandScore = closest?.second ?: 0f
+                if (best == null && closest != null) {
+                    val (command, commandScore) = closest
+                    val strict = strictThreshold.takeIf { command.opensSomething } ?: 0f
+                    if (commandScore >= maxOf(commandThreshold, strict)) best = Detection(command.id, commandScore)
+                }
             }
         }
 

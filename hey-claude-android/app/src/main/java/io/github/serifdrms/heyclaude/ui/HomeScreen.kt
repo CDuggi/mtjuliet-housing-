@@ -259,6 +259,8 @@ fun HomeScreen() {
                 }
             }
 
+            LockedCard(settings = settings, hasVoice = hasVoice)
+
             LaunchMethodCard(settings = settings, shizuku = shizuku)
 
             TuningCard(settings = settings, hasVoice = hasVoice)

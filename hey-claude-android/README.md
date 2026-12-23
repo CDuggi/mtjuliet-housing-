@@ -18,7 +18,9 @@ Android lets you set Claude as your default digital assistant, but the only way 
 ## What changed in this copy
 
 - **Teach it your voice.** Say "Hey Claude" four times and the app also matches against your own samples. In a test with eight computer voices the original model caught 21 of 96 phrases; with voice samples it caught 90 of 96, with no false triggers in about 17 minutes of other speech. These are synthetic voices, so expect different numbers in real use. It recognises the phrase as you say it; it is not a voice lock.
-- **Your own phrases.** Up to eight, such as "Take me home". Said by themselves, they start Google Maps navigation or open an app. Learned from your voice; they use Shizuku, or "Display over other apps" without it.
+- **Your own phrases.** Up to twelve, such as "Take me home". Said by themselves, they start Google Maps navigation or open an app. Learned from your voice; they use Shizuku, or "Display over other apps" without it.
+- **Works while locked, if you turn it on.** Flashlight, music, time, battery and find-my-phone phrases run without unlocking. Others bring up the unlock screen.
+- **Voice unlock, off by default.** Types your saved PIN through Shizuku. The PIN is encrypted with a Keystore key, but **anyone who can imitate or replay the phrase may be able to unlock the phone.** Only samples you recorded can trigger it, at a stricter setting, and it stops after two failed tries.
 - **Silence gate.** The neural networks are skipped while the room is quiet. The last two seconds are replayed when sound returns, so nothing is missed.
 - **Microphone recovery.** A microphone error used to end listening and leave the recorder open. It is now released and retried.
 - **Reboot reminder and Quick Settings tile.** One tap turns listening back on.
@@ -87,7 +89,7 @@ Regular apps aren't allowed to inject key events, though. That's where **[Shizuk
 How this app uses it:
 
 - **Where:** [`shizuku/AssistKeyService.kt`](app/src/main/java/io/github/serifdrms/heyclaude/shizuku/AssistKeyService.kt) runs in a separate process that Shizuku starts. [`shizuku/ShizukuBridge.kt`](app/src/main/java/io/github/serifdrms/heyclaude/shizuku/ShizukuBridge.kt) tracks Shizuku's state, asks for permission and talks to that process.
-- **What:** the helper exposes three narrow calls: press the assistant key, start Google Maps navigation to a place, and open an app's launcher screen. The commands are fixed and don't go through a shell.
+- **What:** the helper exposes a few narrow calls: press the assistant key, start Google Maps navigation to a place, open an app's launcher screen, and show and fill in the unlock screen. The commands are fixed and don't go through a shell.
 - **When:** only at the moment the wake word is detected (and when you press the test button).
 
 Integration follows the official [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) guide, using a `UserService` rather than the deprecated `newProcess`.
@@ -150,7 +152,7 @@ The app falls back to this automatically if Shizuku stops (for example after a r
 
 - **No network access.** The manifest strips `INTERNET` and `ACCESS_NETWORK_STATE`, even if a dependency asks for them. Audio can't leave the phone through this app.
 - **Nothing is recorded.** The last two seconds of audio are kept in memory for the silence gate and overwritten continuously. Audio is never written to disk or logged. If you teach the app your voice, it stores a numeric fingerprint of the samples in its private folder, not the audio.
-- **Listens only while unlocked.** The microphone is released when the screen turns off and reopened after unlock.
+- **Listens only while unlocked, unless you change it.** By default the microphone is released when the screen turns off and reopened after unlock.
 - **Steps aside for other apps.** The app doesn't reopen the microphone while any other app is recording. Android only reports that some recording is active; the app never learns which app it is or what it hears.
 - **No screen access.** No accessibility service. The app can't see what's on screen.
 - **Narrow privileged code.** The only code running with Shizuku's rights is the small helper described above.

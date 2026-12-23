@@ -21,11 +21,12 @@ object PhraseRunner {
 
     private const val MAPS = "com.google.android.apps.maps"
 
-    /** Null if the app the phrase opens has been uninstalled. */
+    /** Null if the phrase opens nothing, or its app has been uninstalled. */
     fun intent(context: Context, phrase: Phrase): Intent? = when (phrase.action) {
         PhraseAction.NAVIGATE ->
             Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(phrase.target))).setPackage(MAPS)
         PhraseAction.OPEN_APP -> context.packageManager.getLaunchIntentForPackage(phrase.target)
+        PhraseAction.DEVICE -> null
     }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** Prefers Shizuku, which may open apps from the background. Blocks; call off the main thread. */
