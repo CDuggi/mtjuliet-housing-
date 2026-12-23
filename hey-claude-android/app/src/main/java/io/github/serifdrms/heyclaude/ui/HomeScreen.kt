@@ -59,9 +59,9 @@ import io.github.serifdrms.heyclaude.R
 import io.github.serifdrms.heyclaude.enroll.EnrollState
 import io.github.serifdrms.heyclaude.enroll.RetryReason
 import io.github.serifdrms.heyclaude.enroll.VoiceEnrollment
-import io.github.serifdrms.heyclaude.enroll.voiceProfile
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
 import io.github.serifdrms.heyclaude.launch.LaunchMethod
+import io.github.serifdrms.heyclaude.phrases.PhraseStore
 import io.github.serifdrms.heyclaude.service.ErrorReason
 import io.github.serifdrms.heyclaude.service.ListenerService
 import io.github.serifdrms.heyclaude.service.ListenerState
@@ -69,6 +69,7 @@ import io.github.serifdrms.heyclaude.service.ListenerStatus
 import io.github.serifdrms.heyclaude.settings.AppSettings
 import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
 import io.github.serifdrms.heyclaude.shizuku.ShizukuStatus
+import io.github.serifdrms.heyclaude.wakeword.VoiceProfile
 import kotlin.math.roundToInt
 
 private data class SetupState(
@@ -87,6 +88,13 @@ private val isOnePlusFamily: Boolean =
 private fun isClaudeAssistant(context: Context): Boolean? =
     runCatching { Settings.Secure.getString(context.contentResolver, "assistant") }
         .getOrNull()?.takeIf { it.isNotEmpty() }?.startsWith("${ClaudeLauncher.PACKAGE}/")
+
+/** The running service holds the old voice samples, so restart it to pick up changes. */
+internal fun restartIfRunning(context: Context) {
+    if (!ListenerState.status.value.isRunning) return
+    ListenerService.stop(context)
+    ListenerService.start(context)
+}
 
 private fun openAssistantSettings(context: Context) {
     runCatching { context.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
@@ -113,10 +121,11 @@ private fun readSetup(context: Context): SetupState {
 fun HomeScreen() {
     val context = LocalContext.current
     val settings = remember { AppSettings(context) }
+    val phrases = remember { PhraseStore(context) }
     val status by ListenerState.status.collectAsStateWithLifecycle()
     val level by ListenerState.level.collectAsStateWithLifecycle()
     val voiceLevel by ListenerState.voiceLevel.collectAsStateWithLifecycle()
-    var hasVoice by remember { mutableStateOf(voiceProfile(context).exists()) }
+    var hasVoice by remember { mutableStateOf(phrases.wakeWordProfile().exists()) }
     val shizuku by ShizukuBridge.status.collectAsStateWithLifecycle()
 
     var setup by remember { mutableStateOf(readSetup(context)) }
@@ -150,7 +159,18 @@ fun HomeScreen() {
                 onStop = { ListenerService.stop(context) },
             )
 
-            VoiceCard(hasVoice = hasVoice, canRecord = setup.microphone, onChanged = { hasVoice = it })
+            VoiceCard(
+                title = stringResource(R.string.voice_title),
+                phraseText = "Hey Claude",
+                intro = stringResource(R.string.voice_intro),
+                saved = stringResource(R.string.voice_saved),
+                profile = remember { phrases.wakeWordProfile() },
+                others = { phrases.all().map(phrases::profile) },
+                canRecord = setup.microphone,
+                onChanged = { hasVoice = it },
+            )
+
+            PhrasesSection(canRecord = setup.microphone)
 
             SectionCard(title = stringResource(R.string.setup_title)) {
                 SetupRow(
@@ -322,7 +342,7 @@ private fun StatusCard(
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -437,7 +457,7 @@ private fun LaunchMethodCard(settings: AppSettings, shizuku: ShizukuStatus) {
 }
 
 @Composable
-private fun ChoiceRow(title: String, note: String?, selected: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(title: String, note: String?, selected: Boolean, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -460,9 +480,20 @@ private fun ChoiceRow(title: String, note: String?, selected: Boolean, onClick: 
 }
 
 @Composable
-private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean) -> Unit) {
+internal fun VoiceCard(
+    title: String,
+    phraseText: String,
+    intro: String,
+    saved: String,
+    profile: VoiceProfile,
+    others: () -> List<VoiceProfile>,
+    canRecord: Boolean,
+    onChanged: (Boolean) -> Unit = {},
+    extra: @Composable () -> Unit = {},
+) {
     val context = LocalContext.current
-    val enrollment = remember { VoiceEnrollment(context) }
+    var hasVoice by remember { mutableStateOf(profile.exists()) }
+    val enrollment = remember { VoiceEnrollment(context, profile, others) }
     val state by enrollment.state.collectAsStateWithLifecycle()
     val main = remember { Handler(Looper.getMainLooper()) }
 
@@ -474,14 +505,15 @@ private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean
         if (wasRunning) ListenerService.stop(context)
         enrollment.start {
             main.post {
-                onChanged(voiceProfile(context).exists())
+                hasVoice = profile.exists()
+                onChanged(hasVoice)
                 // Fails harmlessly if the app has gone to the background in the meantime.
                 if (wasRunning) runCatching { ListenerService.start(context) }
             }
         }
     }
 
-    SectionCard(title = stringResource(R.string.voice_title)) {
+    SectionCard(title = title) {
         when (val current = state) {
             is EnrollState.GetReady -> {
                 current.retry?.let { reason ->
@@ -493,6 +525,7 @@ private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean
                                 RetryReason.EARLY -> R.string.voice_retry_early
                                 RetryReason.DIFFERENT -> R.string.voice_retry_different
                             },
+                            phraseText,
                         ),
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -505,19 +538,22 @@ private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean
             }
             is EnrollState.Speak -> {
                 Text(
-                    stringResource(R.string.voice_speak, current.sample, VoiceEnrollment.SAMPLES),
+                    stringResource(R.string.voice_speak, current.sample, VoiceEnrollment.SAMPLES, phraseText),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 OutlinedButton(onClick = enrollment::cancel) { Text(stringResource(R.string.voice_cancel)) }
             }
-            EnrollState.Idle, EnrollState.Done, EnrollState.Failed -> {
+            EnrollState.Idle, EnrollState.Done, EnrollState.Failed, EnrollState.TooSimilar -> {
+                if (current == EnrollState.TooSimilar) {
+                    Text(stringResource(R.string.voice_similar), color = MaterialTheme.colorScheme.error)
+                }
                 if (current == EnrollState.Failed) {
                     Text(stringResource(R.string.voice_failed), color = MaterialTheme.colorScheme.error)
                 }
                 Text(
-                    stringResource(if (hasVoice) R.string.voice_saved else R.string.voice_intro),
+                    if (hasVoice) saved else intro,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -527,13 +563,10 @@ private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean
                     if (hasVoice) {
                         OutlinedButton(
                             onClick = {
-                                voiceProfile(context).delete()
+                                profile.delete()
+                                hasVoice = false
                                 onChanged(false)
-                                // The running service holds the old profile, so restart it.
-                                if (ListenerState.status.value.isRunning) {
-                                    ListenerService.stop(context)
-                                    ListenerService.start(context)
-                                }
+                                restartIfRunning(context)
                             },
                         ) { Text(stringResource(R.string.voice_delete)) }
                     }
@@ -541,6 +574,7 @@ private fun VoiceCard(hasVoice: Boolean, canRecord: Boolean, onChanged: (Boolean
                 if (!canRecord) {
                     Text(stringResource(R.string.start_needs_mic), style = MaterialTheme.typography.bodySmall)
                 }
+                extra()
             }
         }
     }

@@ -143,14 +143,20 @@ object ShizukuBridge {
     fun pressAssistKey(): Boolean {
         refresh()
         if (_status.value != ShizukuStatus.READY) return false
-        val remote = connect() ?: return false
-        return try {
-            remote.pressAssistKey()
-        } catch (e: RemoteException) {
-            Log.w(TAG, "Helper process went away", e)
-            service = null
-            false
+        // The phone may have killed the helper process in the background, so try twice.
+        repeat(2) { attempt ->
+            val remote = connect()
+            if (remote != null) {
+                try {
+                    return remote.pressAssistKey()
+                } catch (e: RemoteException) {
+                    Log.w(TAG, "Helper process went away", e)
+                    service = null
+                }
+            }
+            Log.w(TAG, "Assist key attempt ${attempt + 1} failed")
         }
+        return false
     }
 
     @Synchronized

@@ -72,10 +72,10 @@
     <string name="voice_delete">Delete my voice</string>
     <string name="voice_cancel">Cancel</string>
     <string name="voice_get_ready">%1$d of %2$d: wait for it…</string>
-    <string name="voice_speak">%1$d of %2$d: say \"Hey Claude\" now</string>
+    <string name="voice_speak">%1$d of %2$d: say \"%3$s\" now</string>
     <string name="voice_failed">That didn\'t work. Find a quieter spot and try again.</string>
     <string name="voice_retry_quiet">I couldn\'t hear you. A bit louder.</string>
-    <string name="voice_retry_long">That was too long. Say only \"Hey Claude\".</string>
+    <string name="voice_retry_long">That was too long. Say only \"%1$s\".</string>
     <string name="voice_retry_early">Too early. Wait until it says \"now\".</string>
     <string name="voice_retry_different">Those sounded different, so let\'s start over. Say it the same way each time.</string>
     <string name="voice_threshold_label">Voice match needed: %1$d%%</string>
@@ -100,4 +100,25 @@
     <string name="shizuku_stopped_title">Claude opened in text chat</string>
     <string name="shizuku_stopped_text">Shizuku isn\'t running, so voice mode wasn\'t available. Tap to start it.</string>
     <string name="started_toast">Listening for \"Hey Claude\"</string>
+
+    <string name="blocked_text_ready">Shizuku is running but didn\'t respond. Stop and start it in the Shizuku app if this keeps happening.</string>
+    <string name="voice_similar">That sounds too much like a phrase you already use, so the app would mix them up. Pick different words.</string>
+    <string name="phrase_intro">Teach it how you say \"%1$s\". Then say it by itself, without \"Hey Claude\".</string>
+    <string name="phrase_saved">Ready. While listening is on, say \"%1$s\" by itself.</string>
+    <string name="phrase_goes_to">Navigates to: %1$s</string>
+    <string name="phrase_opens">Opens: %1$s</string>
+    <string name="phrase_test">Test</string>
+    <string name="phrase_remove">Remove phrase</string>
+    <string name="phrase_failed">That could not be opened. Is the app still installed?</string>
+    <string name="phrase_blocked_title">I heard you. Tap to open it.</string>
+    <string name="phrase_blocked_text">To open it without a tap, allow Display over other apps.</string>
+    <string name="add_title">Add your own phrase</string>
+    <string name="add_intro">Say it by itself to navigate somewhere or open an app.</string>
+    <string name="add_phrase">What you will say</string>
+    <string name="add_navigate">Navigate with Google Maps</string>
+    <string name="add_open">Open an app</string>
+    <string name="add_address">Address or place name</string>
+    <string name="add_choose_app">Choose an app</string>
+    <string name="add_button">Add phrase</string>
+    <string name="add_hint">Use three or more words that you don\'t say in normal conversation.</string>
 </resources>

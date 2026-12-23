@@ -18,6 +18,7 @@ Android lets you set Claude as your default digital assistant, but the only way 
 ## What changed in this copy
 
 - **Teach it your voice.** Say "Hey Claude" four times and the app also matches against your own samples. In a test with eight computer voices the original model caught 21 of 96 phrases; with voice samples it caught 90 of 96, with no false triggers in about 17 minutes of other speech. These are synthetic voices, so expect different numbers in real use. It recognises the phrase as you say it; it is not a voice lock.
+- **Your own phrases.** Up to eight, such as "Take me home". Said by themselves, they start Google Maps navigation or open an app. Learned from your voice; they work without Shizuku but need "Display over other apps".
 - **Silence gate.** The neural networks are skipped while the room is quiet. The last two seconds are replayed when sound returns, so nothing is missed.
 - **Microphone recovery.** A microphone error used to end listening and leave the recorder open. It is now released and retried.
 - **Reboot reminder and Quick Settings tile.** One tap turns listening back on.

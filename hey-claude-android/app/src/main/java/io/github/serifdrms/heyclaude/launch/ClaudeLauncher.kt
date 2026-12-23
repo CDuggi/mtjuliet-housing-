@@ -56,7 +56,7 @@ object ClaudeLauncher {
         return if (openTextChat(context)) LaunchResult.OPENED_TEXT else LaunchResult.FAILED
     }
 
-    private fun isAppVisible(): Boolean {
+    internal fun isAppVisible(): Boolean {
         val info = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(info)
         return info.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

@@ -11,7 +11,6 @@ import io.github.serifdrms.heyclaude.wakeword.rms
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -25,15 +24,20 @@ sealed interface EnrollState {
     data class Speak(val sample: Int) : EnrollState
     data object Done : EnrollState
     data object Failed : EnrollState
+
+    /** Sounds like a phrase that is already in use, so the app would mix them up. */
+    data object TooSimilar : EnrollState
 }
 
-fun voiceProfile(context: Context) = VoiceProfile(File(context.filesDir, VoiceProfile.FILE_NAME))
-
 /**
- * Records the owner saying the wake word a few times and stores a voice profile.
+ * Records the owner saying a phrase a few times and stores a voice profile.
  * The audio stays in memory for a few seconds and is dropped once its embeddings are computed.
  */
-class VoiceEnrollment(context: Context) {
+class VoiceEnrollment(
+    context: Context,
+    private val profile: VoiceProfile,
+    private val others: () -> List<VoiceProfile> = { emptyList() },
+) {
 
     private val app = context.applicationContext
     private val _state = MutableStateFlow<EnrollState>(EnrollState.Idle)
@@ -49,7 +53,7 @@ class VoiceEnrollment(context: Context) {
         _state.value = EnrollState.GetReady(1, null)
         worker = thread(name = "voice-enrollment") {
             try {
-                _state.value = if (record()) EnrollState.Done else EnrollState.Failed
+                _state.value = record()
             } catch (e: InterruptedException) {
                 _state.value = EnrollState.Idle
             } catch (e: Exception) {
@@ -66,7 +70,7 @@ class VoiceEnrollment(context: Context) {
         worker?.interrupt()
     }
 
-    private fun record(): Boolean {
+    private fun record(): EnrollState {
         val queue = LinkedBlockingQueue<ShortArray>()
         val micError = AtomicReference<Throwable>()
         val mic = MicCapture(app, onChunk = { queue.put(it.copyOf()) }, onError = micError::set)
@@ -77,7 +81,7 @@ class VoiceEnrollment(context: Context) {
             var retry: RetryReason? = null
             var attempts = 0
             while (accepted.size < SAMPLES) {
-                if (++attempts > MAX_ATTEMPTS) return false
+                if (++attempts > MAX_ATTEMPTS) return EnrollState.Failed
                 val number = accepted.size + 1
                 _state.value = EnrollState.GetReady(number, retry)
                 // Time to read the screen, and for the last sample to die away.
@@ -111,8 +115,10 @@ class VoiceEnrollment(context: Context) {
                     SampleResult.TooEarly -> RetryReason.EARLY
                 }
             }
-            voiceProfile(app).save(accepted)
-            return true
+            val clash = others().mapNotNull { it.load() }.any { it.closeness(accepted) >= TOO_SIMILAR }
+            if (clash) return EnrollState.TooSimilar
+            profile.save(accepted)
+            return EnrollState.Done
         } finally {
             mic.shutdown()
             engine.close()
@@ -122,6 +128,7 @@ class VoiceEnrollment(context: Context) {
     companion object {
         const val SAMPLES = 4
         private const val TAG = "VoiceEnrollment"
+        private const val TOO_SIMILAR = 0.8f
         private const val MAX_ATTEMPTS = 12
         private const val PAUSE_MS = 900L
         private const val QUIET_CHUNKS = 14 // about 1.1 s

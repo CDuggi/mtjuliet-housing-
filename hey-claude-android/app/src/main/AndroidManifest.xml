@@ -19,7 +19,13 @@
 
     <queries>
         <package android:name="com.anthropic.claude" />
+        <package android:name="com.google.android.apps.maps" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- To list apps that a phrase can open. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

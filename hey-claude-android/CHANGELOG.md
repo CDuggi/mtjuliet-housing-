@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (modified copy)
+
+- Added your own phrases, learned from your voice: each one starts Google Maps navigation or opens an app. "Take me home" is included.
+- Retries the Shizuku helper once before falling back, and says when Shizuku is running but not responding.
+
 ## 0.4.0 (modified copy)
 
 - Added voice samples ("Teach it your voice"), a silence gate, a Quick Settings tile, a reminder after reboots, vibration, and notifications when Claude can't be opened in voice mode.

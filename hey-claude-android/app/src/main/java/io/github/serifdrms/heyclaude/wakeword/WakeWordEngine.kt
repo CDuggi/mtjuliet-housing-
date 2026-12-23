@@ -25,7 +25,7 @@ class WakeWordEngine private constructor(
     companion object {
         private const val TAG = "WakeWordEngine"
 
-        fun load(context: Context, threshold: Float, voice: VoiceMatcher? = null): WakeWordEngine {
+        fun load(context: Context, threshold: Float, voice: VoiceMatcher? = null, commands: List<VoiceCommand> = emptyList()): WakeWordEngine {
             val env = OrtEnvironment.getEnvironment()
             val loaded = mutableListOf<OnnxModel>()
             try {
@@ -69,7 +69,7 @@ class WakeWordEngine private constructor(
                 }
                 if (wakeWords.isEmpty()) throw FileNotFoundException("No wake word model is bundled")
 
-                val detector = WakeWordDetector(extractor, wakeWords, threshold, voice = voice)
+                val detector = WakeWordDetector(extractor, wakeWords, threshold, voice = voice, commands = commands)
                 return WakeWordEngine(detector, extractor, phrases, loaded)
             } catch (e: Exception) {
                 loaded.forEach { it.close() }

@@ -31,13 +31,15 @@ import io.github.serifdrms.heyclaude.MainActivity
 import io.github.serifdrms.heyclaude.R
 import io.github.serifdrms.heyclaude.audio.MicCapture
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
-import io.github.serifdrms.heyclaude.enroll.voiceProfile
 import io.github.serifdrms.heyclaude.launch.LaunchMethod
 import io.github.serifdrms.heyclaude.launch.LaunchResult
+import io.github.serifdrms.heyclaude.phrases.PhraseRunner
+import io.github.serifdrms.heyclaude.phrases.PhraseStore
 import io.github.serifdrms.heyclaude.settings.AppSettings
 import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
 import io.github.serifdrms.heyclaude.wakeword.ModelIntegrityException
 import io.github.serifdrms.heyclaude.wakeword.SilenceGate
+import io.github.serifdrms.heyclaude.wakeword.VoiceCommand
 import io.github.serifdrms.heyclaude.wakeword.WakeWordEngine
 import java.util.concurrent.Executors
 
@@ -52,6 +54,7 @@ class ListenerService : Service() {
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var settings: AppSettings
+    private lateinit var phrases: PhraseStore
     private var engine: WakeWordEngine? = null
     private var mic: MicCapture? = null
     private var receiverRegistered = false
@@ -116,6 +119,7 @@ class ListenerService : Service() {
     override fun onCreate() {
         super.onCreate()
         settings = AppSettings(this)
+        phrases = PhraseStore(this)
         settings.onChanged(::applySettings)
         audio = getSystemService(AudioManager::class.java)
         audio.registerAudioRecordingCallback(recordingWatch, main)
@@ -196,7 +200,7 @@ class ListenerService : Service() {
     }
 
     private fun loadEngine(): Boolean = try {
-        val loaded = WakeWordEngine.load(this, settings.threshold, voiceProfile(this).load())
+        val loaded = WakeWordEngine.load(this, settings.threshold, phrases.wakeWordProfile().load(), loadCommands())
         engine = loaded
         gate = SilenceGate(loaded.detector)
         ListenerState.setPhrases(loaded.phrases)
@@ -212,6 +216,11 @@ class ListenerService : Service() {
         false
     }
 
+    private fun loadCommands(): List<VoiceCommand> =
+        phrases.all().mapNotNull { phrase ->
+            phrases.profile(phrase).load()?.let { VoiceCommand(phrase.id, it, COMMAND_THRESHOLD) }
+        }
+
     private fun applySettings() {
         engine?.detector?.threshold = settings.threshold
         engine?.detector?.voiceThreshold = settings.voiceThreshold
@@ -224,17 +233,21 @@ class ListenerService : Service() {
         micFailures = 0
         val hit = gate?.process(chunk)
         ListenerState.setLevel(detector.lastScore, detector.lastVoiceScore)
-        if (hit != null) main.post { onWakeWord() }
+        if (hit != null) main.post { onWakeWord(hit.wakeWordId) }
     }
 
-    private fun onWakeWord() {
+    private fun onWakeWord(id: String) {
         if (inCooldown) return
-        Log.i(TAG, "Wake word detected")
+        Log.i(TAG, "Detected $id")
         // Release the mic first so Claude can open it right away.
         pause(ListenerStatus.PausedCooldown)
         inCooldown = true
         main.postDelayed(resumeAfterCooldown, settings.cooldownSeconds * 1000L)
         if (settings.vibrate) vibrate()
+        phrases.find(id)?.let { phrase ->
+            if (!PhraseRunner.run(this, phrase)) Notifications.offerPhrase(this, phrase)
+            return
+        }
         val method = settings.launchMethod
         background.execute {
             val result = ClaudeLauncher.launch(this, method)
@@ -371,6 +384,8 @@ class ListenerService : Service() {
         private const val ACTION_RECHECK = "io.github.serifdrms.heyclaude.action.RECHECK"
         private const val UNLOCK_CHECK_INTERVAL_MS = 500L
         private const val UNLOCK_CHECK_LIMIT = 120 // one minute of polling at most
+        /** Stricter than the wake word: these phrases also come up in conversation. */
+        private const val COMMAND_THRESHOLD = 0.82f
         private const val MIC_FREE_DELAY_MS = 4_000L
         private const val MIC_RETRY_BASE_MS = 2_000L
         private const val MIC_RETRY_LIMIT = 5 // 2, 4, 8, 16 and 32 seconds

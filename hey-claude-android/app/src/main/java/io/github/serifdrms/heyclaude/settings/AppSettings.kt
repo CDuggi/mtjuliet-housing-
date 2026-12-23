@@ -67,6 +67,7 @@ class AppSettings(context: Context) {
         private const val KEY_BATTERY_SAVER = "battery_saver"
         private const val KEY_WANTS_LISTENING = "wants_listening"
 
+
         const val MIN_VOICE_THRESHOLD = 0.6f
         const val MAX_VOICE_THRESHOLD = 0.95f
         const val MIN_THRESHOLD = 0.1f

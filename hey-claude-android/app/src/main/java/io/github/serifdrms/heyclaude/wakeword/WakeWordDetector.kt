@@ -11,6 +11,9 @@ class WakeWord(
     fun score(features: Array<FloatArray>): Float = classify(features)
 }
 
+/** An extra phrase, recognised only from the owner's own samples. */
+class VoiceCommand(val id: String, val matcher: VoiceMatcher, val threshold: Float)
+
 data class Detection(val wakeWordId: String, val score: Float)
 
 /**
@@ -24,6 +27,7 @@ class WakeWordDetector(
     @Volatile var threshold: Float = DEFAULT_THRESHOLD,
     private val patience: Int = DEFAULT_PATIENCE,
     private val voice: VoiceMatcher? = null,
+    private val commands: List<VoiceCommand> = emptyList(),
     @Volatile var voiceThreshold: Float = VoiceMatcher.DEFAULT_THRESHOLD,
 ) {
     private val streaks = IntArray(wakeWords.size)
@@ -70,10 +74,21 @@ class WakeWordDetector(
         lastScore = top
 
         // The first embeddings still contain the padding of the mel buffer; don't match those.
-        if (voice != null && chunksSeen >= VOICE_WARM_UP) {
-            val score = extractor.latest(VoiceMatcher.WINDOW)?.let(voice::score) ?: 0f
-            lastVoiceScore = score
-            if (best == null && score >= voiceThreshold) best = Detection(VOICE_ID, score)
+        if (chunksSeen >= VOICE_WARM_UP && (voice != null || commands.isNotEmpty())) {
+            val recent = extractor.latest(VoiceMatcher.WINDOW)
+            if (recent != null) {
+                if (voice != null) {
+                    val score = voice.score(recent)
+                    lastVoiceScore = score
+                    if (best == null && score >= voiceThreshold) best = Detection(VOICE_ID, score)
+                }
+                if (best == null) {
+                    best = commands.map { it to it.matcher.score(recent) }
+                        .filter { (command, score) -> score >= command.threshold }
+                        .maxByOrNull { (_, score) -> score }
+                        ?.let { (command, score) -> Detection(command.id, score) }
+                }
+            }
         }
 
         if (best != null) streaks.fill(0)

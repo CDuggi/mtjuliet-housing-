@@ -18,6 +18,10 @@ class VoiceMatcher(private val templates: List<Array<FloatArray>>) {
         require(templates.all { t -> t.size == WINDOW && t.all { it.size == FeatureExtractor.EMBEDDING_SIZE } })
     }
 
+    /** How close any of [samples] comes to this phrase; used to keep phrases apart. */
+    fun closeness(samples: List<Array<FloatArray>>): Float =
+        samples.maxOf { sample -> templates.maxOf { similarity(it, sample) } }
+
     /** Similarity in 0..1 for [features], the last [WINDOW] raw embeddings. */
     fun score(features: Array<FloatArray>): Float {
         require(features.size == WINDOW)

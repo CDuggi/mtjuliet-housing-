@@ -6,10 +6,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import io.github.serifdrms.heyclaude.MainActivity
 import io.github.serifdrms.heyclaude.R
 import io.github.serifdrms.heyclaude.StartListeningActivity
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
+import io.github.serifdrms.heyclaude.phrases.Phrase
+import io.github.serifdrms.heyclaude.phrases.PhraseRunner
 import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
+import io.github.serifdrms.heyclaude.shizuku.ShizukuStatus
 
 /** One-off notifications that need a tap. The ongoing one lives in [ListenerService]. */
 object Notifications {
@@ -17,6 +21,7 @@ object Notifications {
     private const val ID_RESTART = 2
     private const val ID_OPEN_CLAUDE = 3
     private const val ID_SHIZUKU = 4
+    private const val ID_PHRASE = 5
     private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
     /** Android doesn't let a microphone service start by itself after a reboot, so ask for one tap. */
@@ -31,8 +36,18 @@ object Notifications {
     fun offerClaude(context: Context) {
         val intent = ClaudeLauncher.textChatIntent(context) ?: return
         post(
-            context, ID_OPEN_CLAUDE, R.string.blocked_title, R.string.blocked_text,
+            context, ID_OPEN_CLAUDE, R.string.blocked_title,
+            if (ShizukuBridge.status.value == ShizukuStatus.READY) R.string.blocked_text_ready else R.string.blocked_text,
             PendingIntent.getActivity(context, 11, intent, FLAGS),
+        )
+    }
+
+    /** A phrase was heard, but Android wouldn't let us open its app. */
+    fun offerPhrase(context: Context, phrase: Phrase) {
+        val intent = PhraseRunner.intent(context, phrase) ?: Intent(context, MainActivity::class.java)
+        post(
+            context, ID_PHRASE, R.string.phrase_blocked_title, R.string.phrase_blocked_text,
+            PendingIntent.getActivity(context, 13, intent, FLAGS),
         )
     }
 
