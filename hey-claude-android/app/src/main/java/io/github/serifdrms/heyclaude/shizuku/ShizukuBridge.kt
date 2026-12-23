@@ -140,7 +140,15 @@ object ShizukuBridge {
     }
 
     /** Presses the assistant key. Blocks for up to a few seconds; call off the main thread. */
-    fun pressAssistKey(): Boolean {
+    fun pressAssistKey(): Boolean = call { it.pressAssistKey() }
+
+    /** Starts navigation from the background. Blocks like [pressAssistKey]. */
+    fun navigate(place: String): Boolean = call { it.navigate(place) }
+
+    /** Opens an app from the background. Blocks like [pressAssistKey]. */
+    fun openApp(component: ComponentName): Boolean = call { it.openApp(component.flattenToString()) }
+
+    private inline fun call(action: (IAssistKeyService) -> Boolean): Boolean {
         refresh()
         if (_status.value != ShizukuStatus.READY) return false
         // The phone may have killed the helper process in the background, so try twice.
@@ -148,13 +156,13 @@ object ShizukuBridge {
             val remote = connect()
             if (remote != null) {
                 try {
-                    return remote.pressAssistKey()
+                    return action(remote)
                 } catch (e: RemoteException) {
                     Log.w(TAG, "Helper process went away", e)
                     service = null
                 }
             }
-            Log.w(TAG, "Assist key attempt ${attempt + 1} failed")
+            Log.w(TAG, "Helper attempt ${attempt + 1} failed")
         }
         return false
     }

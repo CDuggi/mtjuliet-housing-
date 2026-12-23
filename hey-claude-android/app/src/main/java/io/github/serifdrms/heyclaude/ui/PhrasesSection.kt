@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import io.github.serifdrms.heyclaude.R
 import io.github.serifdrms.heyclaude.phrases.Phrase
 import io.github.serifdrms.heyclaude.phrases.PhraseAction
+import io.github.serifdrms.heyclaude.phrases.PhraseResult
 import io.github.serifdrms.heyclaude.phrases.PhraseRunner
 import io.github.serifdrms.heyclaude.phrases.PhraseStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class InstalledApp(val packageName: String, val label: String)
@@ -52,6 +55,7 @@ private fun installedApps(context: Context): List<InstalledApp> {
 fun PhrasesSection(canRecord: Boolean) {
     val context = LocalContext.current
     val store = remember { PhraseStore(context) }
+    val scope = rememberCoroutineScope()
     var phrases by remember { mutableStateOf(store.all()) }
 
     phrases.forEach { phrase ->
@@ -75,8 +79,11 @@ fun PhrasesSection(canRecord: Boolean) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
-                            if (!PhraseRunner.run(context, phrase)) {
-                                Toast.makeText(context, R.string.phrase_failed, Toast.LENGTH_LONG).show()
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) { PhraseRunner.run(context, phrase) }
+                                if (result == PhraseResult.FAILED) {
+                                    Toast.makeText(context, R.string.phrase_failed, Toast.LENGTH_LONG).show()
+                                }
                             }
                         },
                     ) { Text(stringResource(R.string.phrase_test)) }

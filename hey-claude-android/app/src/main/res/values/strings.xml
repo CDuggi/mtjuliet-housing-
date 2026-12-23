@@ -111,7 +111,7 @@
     <string name="phrase_remove">Remove phrase</string>
     <string name="phrase_failed">That could not be opened. Is the app still installed?</string>
     <string name="phrase_blocked_title">I heard you. Tap to open it.</string>
-    <string name="phrase_blocked_text">To open it without a tap, allow Display over other apps.</string>
+    <string name="phrase_blocked_text">If it didn\'t open by itself, tap here. Starting Shizuku or allowing Display over other apps avoids this.</string>
     <string name="add_title">Add your own phrase</string>
     <string name="add_intro">Say it by itself to navigate somewhere or open an app.</string>
     <string name="add_phrase">What you will say</string>
@@ -121,4 +121,8 @@
     <string name="add_choose_app">Choose an app</string>
     <string name="add_button">Add phrase</string>
     <string name="add_hint">Use three or more words that you don\'t say in normal conversation.</string>
+    <string name="phrase_level_label">Best phrase match, last 5 seconds: %1$d%% (triggers at %2$d%%)</string>
+    <string name="phrase_threshold_label">Match needed for your phrases: %1$d%%</string>
+    <string name="last_heard_ok">Last heard: \"%1$s\" at %2$s. Opened.</string>
+    <string name="last_heard_failed">Last heard: \"%1$s\" at %2$s. Could not confirm that it opened.</string>
 </resources>

@@ -33,6 +33,7 @@ import io.github.serifdrms.heyclaude.audio.MicCapture
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
 import io.github.serifdrms.heyclaude.launch.LaunchMethod
 import io.github.serifdrms.heyclaude.launch.LaunchResult
+import io.github.serifdrms.heyclaude.phrases.PhraseResult
 import io.github.serifdrms.heyclaude.phrases.PhraseRunner
 import io.github.serifdrms.heyclaude.phrases.PhraseStore
 import io.github.serifdrms.heyclaude.settings.AppSettings
@@ -218,12 +219,13 @@ class ListenerService : Service() {
 
     private fun loadCommands(): List<VoiceCommand> =
         phrases.all().mapNotNull { phrase ->
-            phrases.profile(phrase).load()?.let { VoiceCommand(phrase.id, it, COMMAND_THRESHOLD) }
+            phrases.profile(phrase).load()?.let { VoiceCommand(phrase.id, it) }
         }
 
     private fun applySettings() {
         engine?.detector?.threshold = settings.threshold
         engine?.detector?.voiceThreshold = settings.voiceThreshold
+        engine?.detector?.commandThreshold = settings.phraseThreshold
         gate?.enabled = settings.batterySaver
     }
 
@@ -232,7 +234,7 @@ class ListenerService : Service() {
         val detector = engine?.detector ?: return
         micFailures = 0
         val hit = gate?.process(chunk)
-        ListenerState.setLevel(detector.lastScore, detector.lastVoiceScore)
+        ListenerState.setLevel(detector.lastScore, detector.lastVoiceScore, detector.lastCommandScore)
         if (hit != null) main.post { onWakeWord(hit.wakeWordId) }
     }
 
@@ -245,13 +247,20 @@ class ListenerService : Service() {
         main.postDelayed(resumeAfterCooldown, settings.cooldownSeconds * 1000L)
         if (settings.vibrate) vibrate()
         phrases.find(id)?.let { phrase ->
-            if (!PhraseRunner.run(this, phrase)) Notifications.offerPhrase(this, phrase)
+            background.execute {
+                val result = PhraseRunner.run(this, phrase)
+                Log.i(TAG, "Phrase result: $result")
+                ListenerState.setLastHeard(LastHeard(phrase.text, result == PhraseResult.OPENED))
+                // Without confirmation, leave something to tap in case nothing opened.
+                if (result != PhraseResult.OPENED) Notifications.offerPhrase(this, phrase)
+            }
             return
         }
         val method = settings.launchMethod
         background.execute {
             val result = ClaudeLauncher.launch(this, method)
             Log.i(TAG, "Launch result: $result")
+            ListenerState.setLastHeard(LastHeard("Hey Claude", result == LaunchResult.OPENED_VOICE))
             when (result) {
                 LaunchResult.OPENED_VOICE -> shizukuReminderShown = false
                 LaunchResult.OPENED_TEXT -> remindAboutShizuku(method)
@@ -384,8 +393,6 @@ class ListenerService : Service() {
         private const val ACTION_RECHECK = "io.github.serifdrms.heyclaude.action.RECHECK"
         private const val UNLOCK_CHECK_INTERVAL_MS = 500L
         private const val UNLOCK_CHECK_LIMIT = 120 // one minute of polling at most
-        /** Stricter than the wake word: these phrases also come up in conversation. */
-        private const val COMMAND_THRESHOLD = 0.82f
         private const val MIC_FREE_DELAY_MS = 4_000L
         private const val MIC_RETRY_BASE_MS = 2_000L
         private const val MIC_RETRY_LIMIT = 5 // 2, 4, 8, 16 and 32 seconds

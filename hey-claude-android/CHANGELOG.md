@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (modified copy)
+
+- Phrases open apps through Shizuku first, so they no longer need "Display over other apps".
+- The status card shows the last phrase heard and how close the latest speech came.
+- The match needed for phrases can be adjusted, and starts at 78% instead of 82%.
+
 ## 0.5.0 (modified copy)
 
 - Added your own phrases, learned from your voice: each one starts Google Maps navigation or opens an app. "Take me home" is included.

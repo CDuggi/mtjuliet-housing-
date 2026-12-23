@@ -6,6 +6,16 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import io.github.serifdrms.heyclaude.launch.ClaudeLauncher
+import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
+
+enum class PhraseResult {
+    /** Android confirmed that the app was opened. */
+    OPENED,
+
+    /** We asked Android, but it may drop background launches without telling us. */
+    UNCONFIRMED,
+    FAILED,
+}
 
 object PhraseRunner {
 
@@ -18,15 +28,24 @@ object PhraseRunner {
         PhraseAction.OPEN_APP -> context.packageManager.getLaunchIntentForPackage(phrase.target)
     }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** False if the target is missing or Android wouldn't let us open it from the background. */
-    fun run(context: Context, phrase: Phrase): Boolean {
-        val intent = intent(context, phrase) ?: return false
-        if (!Settings.canDrawOverlays(context) && !ClaudeLauncher.isAppVisible()) return false
+    /** Prefers Shizuku, which may open apps from the background. Blocks; call off the main thread. */
+    fun run(context: Context, phrase: Phrase): PhraseResult {
+        val intent = intent(context, phrase) ?: return PhraseResult.FAILED
+        val component = intent.component
+        val opened = when {
+            phrase.action == PhraseAction.NAVIGATE -> ShizukuBridge.navigate(phrase.target)
+            component != null -> ShizukuBridge.openApp(component)
+            else -> false
+        }
+        if (opened) return PhraseResult.OPENED
+
+        val visible = ClaudeLauncher.isAppVisible()
+        if (!Settings.canDrawOverlays(context) && !visible) return PhraseResult.FAILED
         return try {
             context.startActivity(intent)
-            true
+            if (visible) PhraseResult.OPENED else PhraseResult.UNCONFIRMED
         } catch (e: ActivityNotFoundException) {
-            false
+            PhraseResult.FAILED
         }
     }
 }

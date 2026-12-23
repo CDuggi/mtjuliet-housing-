@@ -33,6 +33,13 @@ class AppSettings(context: Context) {
             putFloat(KEY_VOICE_THRESHOLD, value.coerceIn(MIN_VOICE_THRESHOLD, MAX_VOICE_THRESHOLD))
         }
 
+    /** How closely speech has to match one of the owner's own phrases. */
+    var phraseThreshold: Float
+        get() = prefs.getFloat(KEY_PHRASE_THRESHOLD, VoiceMatcher.DEFAULT_THRESHOLD)
+        set(value) = prefs.edit {
+            putFloat(KEY_PHRASE_THRESHOLD, value.coerceIn(MIN_VOICE_THRESHOLD, MAX_VOICE_THRESHOLD))
+        }
+
     var vibrate: Boolean
         get() = prefs.getBoolean(KEY_VIBRATE, true)
         set(value) = prefs.edit { putBoolean(KEY_VIBRATE, value) }
@@ -63,6 +70,7 @@ class AppSettings(context: Context) {
         private const val KEY_COOLDOWN = "cooldown_seconds"
 
         private const val KEY_VOICE_THRESHOLD = "voice_threshold"
+        private const val KEY_PHRASE_THRESHOLD = "phrase_threshold"
         private const val KEY_VIBRATE = "vibrate"
         private const val KEY_BATTERY_SAVER = "battery_saver"
         private const val KEY_WANTS_LISTENING = "wants_listening"

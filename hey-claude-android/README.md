@@ -18,7 +18,7 @@ Android lets you set Claude as your default digital assistant, but the only way 
 ## What changed in this copy
 
 - **Teach it your voice.** Say "Hey Claude" four times and the app also matches against your own samples. In a test with eight computer voices the original model caught 21 of 96 phrases; with voice samples it caught 90 of 96, with no false triggers in about 17 minutes of other speech. These are synthetic voices, so expect different numbers in real use. It recognises the phrase as you say it; it is not a voice lock.
-- **Your own phrases.** Up to eight, such as "Take me home". Said by themselves, they start Google Maps navigation or open an app. Learned from your voice; they work without Shizuku but need "Display over other apps".
+- **Your own phrases.** Up to eight, such as "Take me home". Said by themselves, they start Google Maps navigation or open an app. Learned from your voice; they use Shizuku, or "Display over other apps" without it.
 - **Silence gate.** The neural networks are skipped while the room is quiet. The last two seconds are replayed when sound returns, so nothing is missed.
 - **Microphone recovery.** A microphone error used to end listening and leave the recorder open. It is now released and retried.
 - **Reboot reminder and Quick Settings tile.** One tap turns listening back on.
@@ -87,7 +87,7 @@ Regular apps aren't allowed to inject key events, though. That's where **[Shizuk
 How this app uses it:
 
 - **Where:** [`shizuku/AssistKeyService.kt`](app/src/main/java/io/github/serifdrms/heyclaude/shizuku/AssistKeyService.kt) runs in a separate process that Shizuku starts. [`shizuku/ShizukuBridge.kt`](app/src/main/java/io/github/serifdrms/heyclaude/shizuku/ShizukuBridge.kt) tracks Shizuku's state, asks for permission and talks to that process.
-- **What:** the helper exposes exactly **one** call, which runs `input keyevent KEYCODE_ASSIST`. It takes no arguments, so it can't be used to run anything else.
+- **What:** the helper exposes three narrow calls: press the assistant key, start Google Maps navigation to a place, and open an app's launcher screen. The commands are fixed and don't go through a shell.
 - **When:** only at the moment the wake word is detected (and when you press the test button).
 
 Integration follows the official [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) guide, using a `UserService` rather than the deprecated `newProcess`.
@@ -153,7 +153,7 @@ The app falls back to this automatically if Shizuku stops (for example after a r
 - **Listens only while unlocked.** The microphone is released when the screen turns off and reopened after unlock.
 - **Steps aside for other apps.** The app doesn't reopen the microphone while any other app is recording. Android only reports that some recording is active; the app never learns which app it is or what it hears.
 - **No screen access.** No accessibility service. The app can't see what's on screen.
-- **Narrow privileged code.** The only code running with Shizuku's rights is the single fixed key press described above.
+- **Narrow privileged code.** The only code running with Shizuku's rights is the small helper described above.
 - **Pinned models.** Every bundled model is checked against a SHA-256 hash before it's loaded.
 - **Minimal surface.** The listening service isn't exported, broadcasts are registered as not-exported, and backups and device transfers are disabled. Besides the main screen, the only exported components are Shizuku's provider and the Quick Settings tile, which only the system can call.
 

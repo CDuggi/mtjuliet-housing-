@@ -70,6 +70,8 @@ import io.github.serifdrms.heyclaude.settings.AppSettings
 import io.github.serifdrms.heyclaude.shizuku.ShizukuBridge
 import io.github.serifdrms.heyclaude.shizuku.ShizukuStatus
 import io.github.serifdrms.heyclaude.wakeword.VoiceProfile
+import java.text.DateFormat
+import java.util.Date
 import kotlin.math.roundToInt
 
 private data class SetupState(
@@ -323,6 +325,27 @@ private fun StatusCard(
                     )
                     LinearProgressIndicator(progress = { voiceLevel }, modifier = Modifier.fillMaxWidth())
                 }
+            }
+
+            if (status == ListenerStatus.Listening) {
+                val peak by ListenerState.phrasePeak.collectAsStateWithLifecycle()
+                Text(
+                    stringResource(
+                        R.string.phrase_level_label,
+                        (peak * 100).roundToInt(), (settings.phraseThreshold * 100).roundToInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            val heard by ListenerState.lastHeard.collectAsStateWithLifecycle()
+            heard?.let {
+                Text(
+                    stringResource(
+                        if (it.worked) R.string.last_heard_ok else R.string.last_heard_failed,
+                        it.phrase, DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it.atMillis)),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             if (running) {
@@ -618,6 +641,15 @@ private fun TuningCard(settings: AppSettings, hasVoice: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        var phraseThreshold by remember { mutableFloatStateOf(settings.phraseThreshold) }
+        Text(stringResource(R.string.phrase_threshold_label, (phraseThreshold * 100).roundToInt()))
+        Slider(
+            value = phraseThreshold,
+            onValueChange = { phraseThreshold = it },
+            onValueChangeFinished = { settings.phraseThreshold = phraseThreshold },
+            valueRange = AppSettings.MIN_VOICE_THRESHOLD..AppSettings.MAX_VOICE_THRESHOLD,
+        )
 
         Text(stringResource(R.string.threshold_label, (threshold * 100).roundToInt()))
         Slider(

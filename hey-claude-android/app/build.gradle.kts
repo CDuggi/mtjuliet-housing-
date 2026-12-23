@@ -15,8 +15,8 @@ android {
         applicationId = "app.heyclaude.wake"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.5.1"
 
         // 64-bit phones only (every OnePlus since 2015); halves the size of the APK.
         ndk {

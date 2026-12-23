@@ -18,6 +18,9 @@ sealed interface ListenerStatus {
 
 enum class ErrorReason { MODELS, MICROPHONE, PERMISSION }
 
+/** The last phrase that was recognised, and whether its action is known to have worked. */
+data class LastHeard(val phrase: String, val worked: Boolean, val atMillis: Long = System.currentTimeMillis())
+
 /** Shared between the service and the UI; both live in the same process. */
 object ListenerState {
     private val _status = MutableStateFlow<ListenerStatus>(ListenerStatus.Stopped)
@@ -32,6 +35,18 @@ object ListenerState {
     private val _voiceLevel = MutableStateFlow(0f)
     val voiceLevel: StateFlow<Float> = _voiceLevel.asStateFlow()
 
+    /** Best phrase match of the last few seconds, held so it can be read after speaking. */
+    private val _phrasePeak = MutableStateFlow(0f)
+    val phrasePeak: StateFlow<Float> = _phrasePeak.asStateFlow()
+    private var peakAt = 0L
+
+    private val _lastHeard = MutableStateFlow<LastHeard?>(null)
+    val lastHeard: StateFlow<LastHeard?> = _lastHeard.asStateFlow()
+
+    internal fun setLastHeard(value: LastHeard) {
+        _lastHeard.value = value
+    }
+
     internal fun setStatus(value: ListenerStatus) {
         _status.value = value
         if (value != ListenerStatus.Listening) {
@@ -40,7 +55,12 @@ object ListenerState {
         }
     }
 
-    internal fun setLevel(value: Float, voice: Float) {
+    internal fun setLevel(value: Float, voice: Float, phrase: Float) {
+        val now = System.currentTimeMillis()
+        if (phrase >= _phrasePeak.value || now - peakAt > PEAK_HOLD_MS) {
+            _phrasePeak.value = phrase
+            peakAt = now
+        }
         _level.value = value
         _voiceLevel.value = voice
     }
@@ -48,4 +68,6 @@ object ListenerState {
     internal fun setPhrases(value: List<String>) {
         _phrases.value = value
     }
+
+    private const val PEAK_HOLD_MS = 5_000L
 }

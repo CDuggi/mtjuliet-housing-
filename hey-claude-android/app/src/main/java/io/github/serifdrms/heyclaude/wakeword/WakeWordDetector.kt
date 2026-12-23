@@ -12,7 +12,7 @@ class WakeWord(
 }
 
 /** An extra phrase, recognised only from the owner's own samples. */
-class VoiceCommand(val id: String, val matcher: VoiceMatcher, val threshold: Float)
+class VoiceCommand(val id: String, val matcher: VoiceMatcher)
 
 data class Detection(val wakeWordId: String, val score: Float)
 
@@ -40,6 +40,12 @@ class WakeWordDetector(
     var lastVoiceScore: Float = 0f
         private set
 
+    @Volatile var commandThreshold: Float = VoiceMatcher.DEFAULT_THRESHOLD
+
+    /** Best similarity to any of the extra phrases for the last chunk. */
+    var lastCommandScore: Float = 0f
+        private set
+
     private var chunksSeen = 0
 
     init {
@@ -52,6 +58,7 @@ class WakeWordDetector(
         streaks.fill(0)
         lastScore = 0f
         lastVoiceScore = 0f
+        lastCommandScore = 0f
         chunksSeen = 0
     }
 
@@ -82,12 +89,9 @@ class WakeWordDetector(
                     lastVoiceScore = score
                     if (best == null && score >= voiceThreshold) best = Detection(VOICE_ID, score)
                 }
-                if (best == null) {
-                    best = commands.map { it to it.matcher.score(recent) }
-                        .filter { (command, score) -> score >= command.threshold }
-                        .maxByOrNull { (_, score) -> score }
-                        ?.let { (command, score) -> Detection(command.id, score) }
-                }
+                val closest = commands.map { Detection(it.id, it.matcher.score(recent)) }.maxByOrNull { it.score }
+                lastCommandScore = closest?.score ?: 0f
+                if (best == null && closest != null && closest.score >= commandThreshold) best = closest
             }
         }
 
